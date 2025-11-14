@@ -19,7 +19,7 @@ class GitManager:
         """
         Get the `git diff` output for the repository.
         """
-        return repo.git.diff()
+        return repo.git.diff('HEAD')
     @staticmethod
     def stage_changes(repo):
         """

@@ -1,4 +1,5 @@
 import time
+import os
 from watchdog.observers import Observer
 from watchdog.events import FileSystemEventHandler
 from .commit_message_generator import CommitMessageGenerator
@@ -9,25 +10,33 @@ class ChangeDetector(FileSystemEventHandler):
         self.repo = repo
         self.commit_message_generator = CommitMessageGenerator(api_key)
 
+    def should_ignore(self, path):
+        """Check if the path is inside the .git directory."""
+        # Check if the path starts with the .git directory path
+        return '.git' in path.split(os.path.sep)
+
     def on_modified(self, event):
-        if not event.is_directory:
+        if not event.is_directory and not self.should_ignore(event.src_path):
             self.changes.append(("modified", event.src_path))
             self.handle_changes()
 
     def on_created(self, event):
-        if not event.is_directory:
+        if not event.is_directory and not self.should_ignore(event.src_path):
             self.changes.append(("created", event.src_path))
             self.handle_changes()
 
     def on_deleted(self, event):
-        if not event.is_directory:
+        if not event.is_directory and not self.should_ignore(event.src_path):
             self.changes.append(("deleted", event.src_path))
             self.handle_changes()
+    
     def handle_changes(self):
         """
         Handle detected changes by staging, generating a commit message, and committing.
         """
-        diff = GitManager.get_diff(self.repo)
+        GitManager.stage_changes(self.repo) # Stage all changes
+        diff = GitManager.get_diff(self.repo) # Get the diff of the staged changes
+        
         if diff:
             # Stage changes
             GitManager.stage_changes(self.repo)
